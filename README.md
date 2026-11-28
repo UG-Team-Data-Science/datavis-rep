@@ -91,7 +91,11 @@ docker run \
   -v "$(pwd):/home/jovyan/work" \
   datavis-rep:latest
 
+```
 
+```bash
+docker run -p 8888:8888 --rm -v $(pwd):/home/jovyan/work datavis-rep \
+  jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --ServerApp.token='' --ServerApp.password=''
 ```
 
 Then open `http://localhost:8888` in your browser.
