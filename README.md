@@ -17,8 +17,6 @@ This repository provides a pre-configured environment with all necessary package
 [![Launch MyBinder + datavizclaus](https://img.shields.io/badge/Launch-MyBinder%20%2B%20datavizclaus-8A2BE2?logo=jupyter&logoColor=white)](https://mybinder.org/v2/gh/UG-Team-Data-Science/datavis-rep/HEAD?urlpath=git-pull%3Frepo%3Dhttps://github.com/Venustiano/datavizclaus%26urlpath%3Dlab/tree/datavizclaus)
 
 
-[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/Venustiano/datavis-rep/HEAD)
-
 Click the badge above to launch the environment in **MyBinder**. This will:
 - Build the Docker container using `rocker/binder` as the base
 - Install all Python packages from `requirements.txt`
