@@ -52,6 +52,7 @@ COPY requirements.txt install.R /tmp/
 
 # Install Python packages and enable notebook puller extension when installed.
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
+        && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install --no-cache-dir vl-convert-python selenium playwright \
         && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
                  jupyter server extension enable --py nbgitpuller --sys-prefix; \
              else \
