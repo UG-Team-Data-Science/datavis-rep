@@ -30,3 +30,7 @@ nbgitpuller
 rpy2
 oct2py
 juliacall
+
+
+pytest-mpl
+pytest-regressions
