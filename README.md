@@ -2,7 +2,7 @@
 
 A **Binder-ready** and **GitHub Codespaces-compatible** environment for data visualization using **Python, R, Octave, and Julia**.
 
-This repository provides a pre-configured environment with all necessary packages for data visualization across multiple languages, without any AI tools or datasets.
+This repository provides a pre-configured environment with all necessary packages for data visualization across multiple languages.
 
 ---
 
