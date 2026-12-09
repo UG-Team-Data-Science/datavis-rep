@@ -38,7 +38,9 @@ RUN set -eux; \
 # Octave add-on packages are installed through apt.txt to keep Binder builds deterministic.
 
 # Install Julia visualization packages.
-RUN julia -e 'using Pkg; Pkg.add(["IJulia", "Plots", "GR", "VegaLite"]); for pkg in ["PlotlyJS", "Makie"]; try; Pkg.add(pkg); catch err; @warn "Skipping optional Julia package" package=pkg exception=err; end; end'
+RUN julia -e 'using Pkg; Pkg.add(["IJulia", "Plots", "GR", "VegaLite"]); for pkg in ["PlotlyJS", "Makie"]; try; Pkg.add(pkg); catch err; @warn "Skipping optional Julia package" package=pkg exception=err; end; end' \
+    && mkdir -p /home/${NB_USER}/.julia \
+    && chown -R ${NB_USER}:users /home/${NB_USER}/.julia
 
 # Ensure Jupyter config is writable for NB_USER during extension setup.
 RUN mkdir -p /home/${NB_USER}/.jupyter \
