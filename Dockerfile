@@ -67,6 +67,13 @@ RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
 # Ensure bookdown/knitr stack is present even if optional packages in install.R fail.
 RUN Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); install.packages(c("knitr", "rmarkdown", "bookdown", "xfun"), dependencies = TRUE)'
 
+ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
+
+RUN mkdir -p /home/${NB_USER}/work \
+    && cd /home/${NB_USER}/work \
+    && npm install --no-save playwright \
+    && npx playwright install chromium
+
 # Bundle repository teaching material in the image workspace.
 USER root
 COPY work/ /home/${NB_USER}/work/
