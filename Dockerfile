@@ -30,6 +30,14 @@ RUN mkdir -p /etc/apt/keyrings \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
+ENV NODE_PATH=/opt/npm-tools/node_modules
+
+RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
+    && npm install --prefix /opt/npm-tools --no-save playwright \
+    && npx --prefix /opt/npm-tools playwright install --with-deps chromium \
+    && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
+
 # Install Julia from the official binaries so Binder builds always have Julia.
 RUN set -eux; \
         arch="$(dpkg --print-architecture)"; \
@@ -81,12 +89,12 @@ RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
 # Ensure bookdown/knitr stack is present even if optional packages in install.R fail.
 RUN Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); install.packages(c("knitr", "rmarkdown", "bookdown", "xfun"), dependencies = TRUE)'
 
-ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
+# ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
 
-RUN mkdir -p /home/${NB_USER}/work \
-    && cd /home/${NB_USER}/work \
-    && npm install --no-save playwright \
-    && npx playwright install chromium
+# RUN mkdir -p /home/${NB_USER}/work \
+#    && cd /home/${NB_USER}/work \
+#    && npm install --no-save playwright \
+#    && npx playwright install chromium
 
 # Bundle repository teaching material in the image workspace.
 USER root
