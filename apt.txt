@@ -43,10 +43,6 @@ octave-image
 octave-io
 octave-statistics
 
-nodejs
-npm
-ca-certificates
-
 # Playwright and Selenium dependencies
 libnss3
 libnspr4

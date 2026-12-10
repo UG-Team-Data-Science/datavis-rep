@@ -16,7 +16,11 @@ COPY apt.txt /tmp/apt.txt
 RUN apt-get update \
     && grep -Ev '^\s*($|#)' /tmp/apt.txt > /tmp/apt-packages.txt \
     && apt-get install -y --no-install-recommends $(cat /tmp/apt-packages.txt) \
-    && mkdir -p /etc/apt/keyrings \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/apt-packages.txt
+
+# Install Node.js 22.x LTS (includes npm)
+RUN mkdir -p /etc/apt/keyrings \
     && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
        | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
     && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" \
@@ -24,7 +28,7 @@ RUN apt-get update \
     && apt-get update \
     && apt-get install -y --no-install-recommends nodejs \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* /tmp/apt-packages.txt
+    && rm -rf /var/lib/apt/lists/*
 
 # Install Julia from the official binaries so Binder builds always have Julia.
 RUN set -eux; \
