@@ -5,6 +5,7 @@ build-essential
 cmake
 ca-certificates
 curl
+gnupg
 xz-utils
 libssl-dev
 libprotobuf-dev
