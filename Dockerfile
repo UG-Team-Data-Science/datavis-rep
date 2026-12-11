@@ -51,6 +51,12 @@ ENV NODE_PATH=/opt/npm-tools/node_modules
 #     && /opt/npm-tools/node_modules/.bin/playwright install-deps chromium
 
 
+# RUN mkdir -p /opt/npm-tools /opt/ms-playwright \
+#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
+#     && npm cache clean --force
+
+# RUN /opt/npm-tools/node_modules/.bin/playwright install chromium-headless-shell
+
 RUN mkdir -p /opt/npm-tools /opt/ms-playwright \
     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
     && npm cache clean --force
@@ -97,13 +103,23 @@ USER ${NB_USER}
 COPY requirements.txt install.R /tmp/
 
 # Install Python packages and enable notebook puller extension when installed.
+# RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
+#         && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install --no-cache-dir vl-convert-python selenium playwright \
+#         && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
+#                  jupyter server extension enable --py nbgitpuller --sys-prefix; \
+#              else \
+#                  echo "nbgitpuller is not installed; skipping extension enable."; \
+#              fi
+
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
-        && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install --no-cache-dir vl-convert-python selenium playwright \
+        && pip install --no-cache-dir vl-convert-python selenium playwright \
+        && python -m playwright install chromium-headless-shell \
         && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
                  jupyter server extension enable --py nbgitpuller --sys-prefix; \
              else \
                  echo "nbgitpuller is not installed; skipping extension enable."; \
              fi
+
 
 # Install R packages
 RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
