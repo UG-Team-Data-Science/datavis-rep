@@ -33,10 +33,24 @@ RUN mkdir -p /etc/apt/keyrings \
 ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
 ENV NODE_PATH=/opt/npm-tools/node_modules
 
+# RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
+#     && npm install --prefix /opt/npm-tools --no-save playwright \
+#     && npx --prefix /opt/npm-tools playwright install chromium \
+#     && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
+
+# RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
+#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
+#     && /opt/npm-tools/node_modules/.bin/playwright install --with-deps chromium \
+#     && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
+
 RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
-    && npm install --prefix /opt/npm-tools --no-save playwright \
-    && npx --prefix /opt/npm-tools playwright install chromium \
-    && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
+    && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright
+
+RUN /opt/npm-tools/node_modules/.bin/playwright install chromium \
+    && /opt/npm-tools/node_modules/.bin/playwright install-deps chromium
+
+RUN chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
+
 
 # Install Julia from the official binaries so Binder builds always have Julia.
 RUN set -eux; \
