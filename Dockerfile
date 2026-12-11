@@ -53,9 +53,9 @@ ENV NODE_PATH=/opt/npm-tools/node_modules
 
 RUN mkdir -p /opt/npm-tools /opt/ms-playwright \
     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
-    && /opt/npm-tools/node_modules/.bin/playwright install chromium-headless-shell \
-    && /opt/npm-tools/node_modules/.bin/playwright install-deps chromium-headless-shell \
-    && chown -R ${NB_USER}:users /opt/npm-tools /opt/ms-playwright
+    && npm cache clean --force
+
+RUN /opt/npm-tools/node_modules/.bin/playwright install chromium-headless-shell
 
 RUN chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
 
