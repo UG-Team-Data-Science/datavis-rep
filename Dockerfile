@@ -35,7 +35,7 @@ ENV NODE_PATH=/opt/npm-tools/node_modules
 
 RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
     && npm install --prefix /opt/npm-tools --no-save playwright \
-    && npx --prefix /opt/npm-tools playwright install --with-deps chromium \
+    && npx --prefix /opt/npm-tools playwright install chromium \
     && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
 
 # Install Julia from the official binaries so Binder builds always have Julia.
