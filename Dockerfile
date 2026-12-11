@@ -46,8 +46,9 @@ ENV NODE_PATH=/opt/npm-tools/node_modules
 RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright
 
-RUN /opt/npm-tools/node_modules/.bin/playwright install chromium \
-    && /opt/npm-tools/node_modules/.bin/playwright install-deps chromium
+RUN /opt/npm-tools/node_modules/.bin/playwright install chromium 
+# \
+#     && /opt/npm-tools/node_modules/.bin/playwright install-deps chromium
 
 RUN chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
 
