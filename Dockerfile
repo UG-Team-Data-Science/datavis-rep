@@ -19,53 +19,11 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/apt-packages.txt
 
-# Install Node.js 22.x LTS (includes npm)
-RUN mkdir -p /etc/apt/keyrings \
-    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
-       | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
-    && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" \
-       > /etc/apt/sources.list.d/nodesource.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends nodejs \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
-ENV NODE_PATH=/opt/npm-tools/node_modules
+# ENV NODE_PATH=/opt/npm-tools/node_modules
 
-# RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
-#     && npm install --prefix /opt/npm-tools --no-save playwright \
-#     && npx --prefix /opt/npm-tools playwright install chromium \
-#     && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
-
-# RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
-#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
-#     && /opt/npm-tools/node_modules/.bin/playwright install --with-deps chromium \
-#     && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
-
-# RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
-#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright
-
-# RUN /opt/npm-tools/node_modules/.bin/playwright install chromium 
-# \
-#     && /opt/npm-tools/node_modules/.bin/playwright install-deps chromium
-
-
-# RUN mkdir -p /opt/npm-tools /opt/ms-playwright \
-#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
-#     && npm cache clean --force
-
-# RUN /opt/npm-tools/node_modules/.bin/playwright install chromium-headless-shell
-
-# RUN mkdir -p /opt/npm-tools /opt/ms-playwright \
-#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
-#     && npm cache clean --force
-
-# RUN /opt/npm-tools/node_modules/.bin/playwright install chromium-headless-shell
-
-# RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
-#     && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
-#     && npm cache clean --force
 
 # Install Node.js Playwright and Chromium.
 RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
