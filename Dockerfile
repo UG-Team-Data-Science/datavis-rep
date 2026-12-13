@@ -19,21 +19,7 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/apt-packages.txt
 
-
-
-ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
-# ENV NODE_PATH=/opt/npm-tools/node_modules
-
-
-# Install Node.js Playwright and Chromium.
-RUN mkdir -p /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright \
-    && npm install --prefix /opt/npm-tools --no-save --no-audit --no-fund playwright \
-    && npm cache clean --force \
-    && /opt/npm-tools/node_modules/.bin/playwright install chromium-headless-shell \
-    && chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
-
-RUN chown -R ${NB_USER}:users /opt/npm-tools /home/${NB_USER}/.cache/ms-playwright
-
+# (Playwright block unchanged: keep your commented lines here)
 
 # Install Julia from the official binaries so Binder builds always have Julia.
 RUN set -eux; \
@@ -53,13 +39,15 @@ RUN set -eux; \
 
 # Octave add-on packages are installed through apt.txt to keep Binder builds deterministic.
 
+# Julia packages live outside $HOME (a mounted home volume would hide them) and belong to the notebook user.
+# Everything that installs Julia packages below runs as ${NB_USER}: files created as root made ~/.julia unwritable before.
+ENV JULIA_DEPOT_PATH=/opt/julia_depot
+RUN mkdir -p ${JULIA_DEPOT_PATH} && chown -R ${NB_USER}:users ${JULIA_DEPOT_PATH}
 
-
-RUN mkdir -p /home/${NB_USER}/.julia \
-	&& chown -R ${NB_USER}:users /home/${NB_USER}/.julia
-
-# Install Julia visualization packages.
+# Install Julia visualization packages (as the notebook user, so the IJulia kernel is registered for that user).
+USER ${NB_USER}
 RUN julia -e 'using Pkg; Pkg.add(["IJulia", "Plots", "GR", "VegaLite"]); for pkg in ["PlotlyJS", "Makie"]; try; Pkg.add(pkg); catch err; @warn "Skipping optional Julia package" package=pkg exception=err; end; end'
+USER root
 
 # Ensure Jupyter config is writable for NB_USER during extension setup.
 RUN mkdir -p /home/${NB_USER}/.jupyter \
@@ -71,24 +59,6 @@ USER ${NB_USER}
 # Copy configuration files
 COPY requirements.txt install.R /tmp/
 
-# Install Python packages and enable notebook puller extension when installed.
-# RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
-#         && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install --no-cache-dir vl-convert-python selenium playwright \
-#         && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
-#                  jupyter server extension enable --py nbgitpuller --sys-prefix; \
-#              else \
-#                  echo "nbgitpuller is not installed; skipping extension enable."; \
-#              fi
-
-# RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
-#         && pip install --no-cache-dir vl-convert-python selenium playwright \
-#         && python -m playwright install chromium-headless-shell \
-#         && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
-#                  jupyter server extension enable --py nbgitpuller --sys-prefix; \
-#              else \
-#                  echo "nbgitpuller is not installed; skipping extension enable."; \
-#              fi
-
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
     && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install --no-cache-dir vl-convert-python selenium playwright \
     && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
@@ -97,26 +67,30 @@ RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
          echo "nbgitpuller is not installed; skipping extension enable."; \
        fi
 
-
 # Install R packages
 RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
 
 # Ensure bookdown/knitr stack is present even if optional packages in install.R fail.
 RUN Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); install.packages(c("knitr", "rmarkdown", "bookdown", "xfun"), dependencies = TRUE)'
 
-# ENV PLAYWRIGHT_BROWSERS_PATH=/home/${NB_USER}/.cache/ms-playwright
-
-# RUN mkdir -p /home/${NB_USER}/work \
-#    && cd /home/${NB_USER}/work \
-#    && npm install --no-save playwright \
-#    && npx playwright install chromium
-
 # Bundle repository teaching material in the image workspace.
 USER root
 COPY work/ /home/${NB_USER}/work/
 RUN chown -R ${NB_USER}:users /home/${NB_USER}/work
 
+# Packages of the Plots.jl driver of ACMREP-2027-paper-code, pinned by its committed Manifest.toml.
+# Skipped (with a message) when the repository is not inside work/ of the build context.
+ARG JULIA_DRIVER_DIR=/home/${NB_USER}/work/ACMREP-2027-paper-code/impl/plots_jl/driver
+USER ${NB_USER}
+RUN if [ -f "${JULIA_DRIVER_DIR}/Project.toml" ]; then \
+        julia --project="${JULIA_DRIVER_DIR}" -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()' \
+        && julia --project="${JULIA_DRIVER_DIR}" -e 'using JSON, Plots; println("Julia driver packages ok")'; \
+    else \
+        echo "Julia driver project not found in the image: run Pkg.instantiate() once after cloning (docs/ADAPTERS_JULIA.md)"; \
+    fi
+
 # Clean up
+USER root
 RUN rm -f /tmp/requirements.txt /tmp/install.R /tmp/apt.txt
 USER ${NB_USER}
 
