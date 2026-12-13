@@ -16,6 +16,7 @@ COPY apt.txt /tmp/apt.txt
 RUN apt-get update \
     && grep -Ev '^\s*($|#)' /tmp/apt.txt > /tmp/apt-packages.txt \
     && apt-get install -y --no-install-recommends $(cat /tmp/apt-packages.txt) \
+    && fc-cache -fv \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/apt-packages.txt
 

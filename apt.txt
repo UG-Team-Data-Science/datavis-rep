@@ -32,6 +32,8 @@ poppler-utils
 ghostscript
 
 # Fonts and XML
+fonts-freefont-otf
+fontconfig
 libxml2-dev
 libcurl4-openssl-dev
 liblzma-dev
