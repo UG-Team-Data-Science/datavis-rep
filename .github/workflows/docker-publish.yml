@@ -33,4 +33,5 @@ jobs:
           push: true
           tags: |
             venustiano/datavis-rep:latest
+            venustiano/datavis-rep:${{ env.DATE_TAG }}
             venustiano/datavis-rep:${{ github.sha }}

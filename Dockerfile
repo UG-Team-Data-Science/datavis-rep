@@ -62,11 +62,14 @@ COPY requirements.txt install.R /tmp/
 
 RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
     && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install --no-cache-dir vl-convert-python selenium playwright \
+    && playwright install chromium \
     && if python -c "import nbgitpuller" >/dev/null 2>&1; then \
          jupyter server extension enable --py nbgitpuller --sys-prefix; \
        else \
          echo "nbgitpuller is not installed; skipping extension enable."; \
        fi
+
+
 
 # Install R packages
 RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
@@ -79,17 +82,24 @@ USER root
 COPY work/ /home/${NB_USER}/work/
 RUN chown -R ${NB_USER}:users /home/${NB_USER}/work
 
-# Packages of the Plots.jl driver of ACMREP-2027-paper-code, pinned by its committed Manifest.toml.
-# Skipped (with a message) when the repository is not inside work/ of the build context.
-ARG JULIA_DRIVER_DIR=/home/${NB_USER}/work/ACMREP-2027-paper-code/impl/plots_jl/driver
+# Packages of the Julia drivers (Plots.jl and Makie) of ACMREP-2027-paper-code, pinned by each committed Manifest.toml.
+# A driver folder that is not inside work/ of the build context is skipped, with a message.
+ARG JULIA_IMPL_DIR=/home/${NB_USER}/work/ACMREP-2027-paper-code/impl
 USER ${NB_USER}
-RUN if [ -f "${JULIA_DRIVER_DIR}/Project.toml" ]; then \
-        julia --project="${JULIA_DRIVER_DIR}" -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()' \
-        && julia --project="${JULIA_DRIVER_DIR}" -e 'using JSON, Plots; println("Julia driver packages ok")'; \
-    else \
-        echo "Julia driver project not found in the image: run Pkg.instantiate() once after cloning (docs/ADAPTERS_JULIA.md)"; \
-    fi
-
+RUN for lib in plots_jl makie; do \
+        d="${JULIA_IMPL_DIR}/${lib}/driver"; \
+        if [ -f "${d}/Project.toml" ]; then \
+            echo "== Julia driver: ${lib}" \
+            && julia --project="${d}" -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()' \
+            || exit 1; \
+        else \
+            echo "Julia driver project ${lib} not found in the image: run Pkg.instantiate() once after cloning (docs/ADAPTERS_JULIA.md)"; \
+        fi; \
+    done \
+    && if [ -f "${JULIA_IMPL_DIR}/plots_jl/driver/Project.toml" ]; then \
+        julia --project="${JULIA_IMPL_DIR}/plots_jl/driver" -e 'using JSON, Plots; println("plots_jl driver ok")'; fi \
+    && if [ -f "${JULIA_IMPL_DIR}/makie/driver/Project.toml" ]; then \
+        julia --project="${JULIA_IMPL_DIR}/makie/driver" -e 'using JSON, CairoMakie; println("makie driver ok")'; fi
 # Clean up
 USER root
 RUN rm -f /tmp/requirements.txt /tmp/install.R /tmp/apt.txt
