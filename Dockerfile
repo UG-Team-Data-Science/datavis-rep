@@ -69,7 +69,11 @@ RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
          echo "nbgitpuller is not installed; skipping extension enable."; \
        fi
 
-
+# Kaleido (plotly write_image) needs a Chrome of its own. Download it at build time, as the user that runs Python,
+# and check that a picture can be written.
+RUN python -c "import kaleido; kaleido.get_chrome_sync()" \
+    && python -c "import plotly.graph_objects as go; go.Figure(go.Scatter(x=[1,2,3], y=[1,3,2])).write_image('/tmp/kaleido_check.png')" \
+    && rm -f /tmp/kaleido_check.png
 
 # Install R packages
 RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
