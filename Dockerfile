@@ -83,23 +83,34 @@ COPY work/ /home/${NB_USER}/work/
 RUN chown -R ${NB_USER}:users /home/${NB_USER}/work
 
 # Packages of the Julia drivers (Plots.jl and Makie) of ACMREP-2027-paper-code, pinned by each committed Manifest.toml.
-# A driver folder that is not inside work/ of the build context is skipped, with a message.
+# At run time Julia is offline (JULIA_PKG_OFFLINE=true in impl/<lib>/driver.json), so whatever is missing here makes every Julia figure fail.
+# REQUIRE_JULIA_DRIVERS=1 (default): the build stops when a driver folder is not inside work/ of the build context.
+# Use --build-arg REQUIRE_JULIA_DRIVERS=0 for a build without the Julia drivers (they are then skipped, with a message).
 ARG JULIA_IMPL_DIR=/home/${NB_USER}/work/ACMREP-2027-paper-code/impl
+ARG REQUIRE_JULIA_DRIVERS=1
+# Each driver is then loaded as a run loads it (offline, no display) and draws a picture, so a missing package or library fails the build here.
 USER ${NB_USER}
-RUN for lib in plots_jl makie; do \
+RUN set -e; \
+    for lib in plots_jl makie; do \
         d="${JULIA_IMPL_DIR}/${lib}/driver"; \
-        if [ -f "${d}/Project.toml" ]; then \
-            echo "== Julia driver: ${lib}" \
-            && julia --project="${d}" -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()' \
-            || exit 1; \
-        else \
-            echo "Julia driver project ${lib} not found in the image: run Pkg.instantiate() once after cloning (docs/ADAPTERS_JULIA.md)"; \
+        if [ ! -f "${d}/Project.toml" ]; then \
+            echo "Julia driver project not found: ${d}/Project.toml"; \
+            if [ "${REQUIRE_JULIA_DRIVERS}" = "1" ]; then exit 1; fi; \
+            continue; \
         fi; \
-    done \
-    && if [ -f "${JULIA_IMPL_DIR}/plots_jl/driver/Project.toml" ]; then \
-        julia --project="${JULIA_IMPL_DIR}/plots_jl/driver" -e 'using JSON, Plots; println("plots_jl driver ok")'; fi \
-    && if [ -f "${JULIA_IMPL_DIR}/makie/driver/Project.toml" ]; then \
-        julia --project="${JULIA_IMPL_DIR}/makie/driver" -e 'using JSON, CairoMakie; println("makie driver ok")'; fi
+        echo "== Julia driver: ${lib}"; \
+        if [ ! -f "${d}/Manifest.toml" ]; then \
+            echo "WARNING: ${lib} has no committed Manifest.toml; the newest versions are installed and not pinned (copy ${d}/Manifest.toml out and commit it)"; \
+        fi; \
+        JULIA_PKG_OFFLINE=false julia --project="${d}" -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'; \
+        case "${lib}" in \
+            plots_jl) check='using JSON, Colors, Plots; plot(1:3); savefig("/tmp/dvr_julia_check.png")' ;; \
+            makie)    check='using JSON, Colors, CairoMakie; save("/tmp/dvr_julia_check.png", lines(1:3))' ;; \
+        esac; \
+        JULIA_PKG_OFFLINE=true GKSwstype=100 julia --project="${d}" -e "${check}; println(\"${lib} driver ok\")"; \
+        rm -f /tmp/dvr_julia_check.png; \
+    done
+
 # Clean up
 USER root
 RUN rm -f /tmp/requirements.txt /tmp/install.R /tmp/apt.txt
