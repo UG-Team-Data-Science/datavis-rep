@@ -82,25 +82,18 @@ USER root
 COPY work/ /home/${NB_USER}/work/
 RUN chown -R ${NB_USER}:users /home/${NB_USER}/work
 
-# Packages of the Julia drivers (Plots.jl and Makie) of ACMREP-2027-paper-code, pinned by each committed Manifest.toml.
-# At run time Julia is offline (JULIA_PKG_OFFLINE=true in impl/<lib>/driver.json), so whatever is missing here makes every Julia figure fail.
-# REQUIRE_JULIA_DRIVERS=1 (default): the build stops when a driver folder is not inside work/ of the build context.
-# Use --build-arg REQUIRE_JULIA_DRIVERS=0 for a build without the Julia drivers (they are then skipped, with a message).
-ARG JULIA_IMPL_DIR=/home/${NB_USER}/work/ACMREP-2027-paper-code/impl
-ARG REQUIRE_JULIA_DRIVERS=1
-# Each driver is then loaded as a run loads it (offline, no display) and draws a picture, so a missing package or library fails the build here.
+# Packages of the Julia drivers, installed from the code repo's driver projects (passed as build context "acmrep").
+# At run time Julia is offline (driver.json), so whatever is missing here makes every Julia figure fail.
+USER root
+COPY --from=acmrep --chown=${NB_UID}:${NB_GID} impl/plots_jl/driver/ /opt/julia_projects/plots_jl/
+COPY --from=acmrep --chown=${NB_UID}:${NB_GID} impl/makie/driver/    /opt/julia_projects/makie/
 USER ${NB_USER}
 RUN set -e; \
     for lib in plots_jl makie; do \
-        d="${JULIA_IMPL_DIR}/${lib}/driver"; \
-        if [ ! -f "${d}/Project.toml" ]; then \
-            echo "Julia driver project not found: ${d}/Project.toml"; \
-            if [ "${REQUIRE_JULIA_DRIVERS}" = "1" ]; then exit 1; fi; \
-            continue; \
-        fi; \
+        d="/opt/julia_projects/${lib}"; \
         echo "== Julia driver: ${lib}"; \
         if [ ! -f "${d}/Manifest.toml" ]; then \
-            echo "WARNING: ${lib} has no committed Manifest.toml; the newest versions are installed and not pinned (copy ${d}/Manifest.toml out and commit it)"; \
+            echo "WARNING: ${lib} has no Manifest.toml; the newest versions are installed and not pinned"; \
         fi; \
         JULIA_PKG_OFFLINE=false julia --project="${d}" -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'; \
         case "${lib}" in \
