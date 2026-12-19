@@ -69,11 +69,23 @@ RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
          echo "nbgitpuller is not installed; skipping extension enable."; \
        fi
 
-# Kaleido (plotly write_image) needs a Chrome of its own. Download it at build time, as the user that runs Python,
-# and check that a picture can be written.
-RUN python -c "import kaleido; kaleido.get_chrome_sync()" \
-    && python -c "import plotly.graph_objects as go; go.Figure(go.Scatter(x=[1,2,3], y=[1,3,2])).write_image('/tmp/kaleido_check.png')" \
-    && rm -f /tmp/kaleido_check.png
+# Kaleido (plotly write_image) needs a Chrome. amd64: download Chrome for Testing. arm64: there is no such build,
+# so use the Chromium that Playwright installed above (a fixed symlink, so ENV can point at it).
+ENV BROWSER_PATH=/home/${NB_USER}/.local/bin/kaleido-chrome
+RUN set -e; \
+    mkdir -p "$(dirname "${BROWSER_PATH}")"; \
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
+        python -c "import kaleido; kaleido.get_chrome_sync()"; \
+        rm -f "${BROWSER_PATH}"; unset BROWSER_PATH; \
+    else \
+        chrome="$(ls -d /home/${NB_USER}/.cache/ms-playwright/chromium-*/chrome-linux*/chrome \
+                         /home/${NB_USER}/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux*/headless_shell 2>/dev/null | head -n1)"; \
+        test -x "${chrome}" || { echo "no Playwright Chromium found"; exit 1; }; \
+        echo "Kaleido will use ${chrome}"; \
+        ln -sf "${chrome}" "${BROWSER_PATH}"; \
+    fi; \
+    python -c "import plotly.graph_objects as go; go.Figure(go.Scatter(x=[1,2,3], y=[1,3,2])).write_image('/tmp/kaleido_check.png')"; \
+    rm -f /tmp/kaleido_check.png
 
 # Install R packages
 RUN INSTALL_GITHUB_PACKAGES=1 Rscript /tmp/install.R
