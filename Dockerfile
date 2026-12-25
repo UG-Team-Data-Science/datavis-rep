@@ -69,14 +69,15 @@ RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
          echo "nbgitpuller is not installed; skipping extension enable."; \
        fi
 
-# Kaleido (plotly write_image) needs a Chrome. amd64: download Chrome for Testing. arm64: there is no such build,
-# so use the Chromium that Playwright installed above (a fixed symlink, so ENV can point at it).
+# Kaleido (plotly write_image) needs a Chrome. Use Chrome for Testing on amd64
+# and the Chromium installed by Playwright on arm64.
 ENV BROWSER_PATH=/home/${NB_USER}/.local/bin/kaleido-chrome
 RUN set -e; \
     mkdir -p "$(dirname "${BROWSER_PATH}")"; \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
-        python -c "import kaleido; kaleido.get_chrome_sync()"; \
-        rm -f "${BROWSER_PATH}"; unset BROWSER_PATH; \
+        chrome="$(python -c 'import kaleido; print(kaleido.get_chrome_sync())')"; \
+        test -x "${chrome}"; \
+        ln -sf "${chrome}" "${BROWSER_PATH}"; \
     else \
         chrome="$(ls -d /home/${NB_USER}/.cache/ms-playwright/chromium-*/chrome-linux*/chrome \
                          /home/${NB_USER}/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux*/headless_shell 2>/dev/null | head -n1)"; \
