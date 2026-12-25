@@ -8,6 +8,8 @@ on:
 
 jobs:
   build-and-push:
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +53,7 @@ jobs:
 
   publish-manifest:
     needs: build-and-push
+    permissions: {}
     runs-on: ubuntu-latest
     steps:
       - name: Set up Docker Buildx
