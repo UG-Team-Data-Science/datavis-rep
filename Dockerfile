@@ -69,25 +69,15 @@ RUN pip install --no-cache-dir --requirement /tmp/requirements.txt \
          echo "nbgitpuller is not installed; skipping extension enable."; \
        fi
 
-# Node side of the D3 adapter: npm playwright of the same version as the Python one, using the Chromium installed above.
-USER root
-RUN mkdir -p /opt/npm-tools && chown ${NB_USER}:users /opt/npm-tools
-USER ${NB_USER}
-RUN set -e; \
-    PW="$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')"; \
-    cd /opt/npm-tools && npm init -y >/dev/null && \
-    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund "playwright@${PW}" && \
-    node -e "const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();console.log('node playwright ok',b.version());await b.close()})()"
-ENV NODE_PATH=/opt/npm-tools/node_modules
-
-# Kaleido (plotly write_image) needs a Chrome. amd64: download Chrome for Testing. arm64: there is no such build,
-# so use the Chromium that Playwright installed above (a fixed symlink, so ENV can point at it).
+# Kaleido (plotly write_image) needs a Chrome. Use Chrome for Testing on amd64
+# and the Chromium installed by Playwright on arm64.
 ENV BROWSER_PATH=/home/${NB_USER}/.local/bin/kaleido-chrome
 RUN set -e; \
     mkdir -p "$(dirname "${BROWSER_PATH}")"; \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
-        python -c "import kaleido; kaleido.get_chrome_sync()"; \
-        rm -f "${BROWSER_PATH}"; unset BROWSER_PATH; \
+        chrome="$(python -c 'import kaleido; print(kaleido.get_chrome_sync())')"; \
+        test -x "${chrome}"; \
+        ln -sf "${chrome}" "${BROWSER_PATH}"; \
     else \
         chrome="$(ls -d /home/${NB_USER}/.cache/ms-playwright/chromium-*/chrome-linux*/chrome \
                          /home/${NB_USER}/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux*/headless_shell 2>/dev/null | head -n1)"; \

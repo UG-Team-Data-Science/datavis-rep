@@ -8,7 +8,17 @@ on:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,9 +33,29 @@ jobs:
             impl/makie/driver
           token: ${{ secrets.CODE_REPO_READ_TOKEN }}         
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-contexts: acmrep=./acmrep
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: venustiano/datavis-rep:build-${{ github.run_id }}-${{ matrix.arch }}
+
+  publish-manifest:
+    needs: build-and-push
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -39,14 +69,11 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          build-contexts: acmrep=./acmrep
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            venustiano/datavis-rep:latest
-            venustiano/datavis-rep:${{ steps.date_tag.outputs.tag }}
-            venustiano/datavis-rep:${{ github.sha }}
+      - name: Publish multi-architecture tags
+        run: |
+          docker buildx imagetools create \
+            --tag venustiano/datavis-rep:latest \
+            --tag venustiano/datavis-rep:${{ steps.date_tag.outputs.tag }} \
+            --tag venustiano/datavis-rep:${{ github.sha }} \
+            venustiano/datavis-rep:build-${{ github.run_id }}-amd64 \
+            venustiano/datavis-rep:build-${{ github.run_id }}-arm64
