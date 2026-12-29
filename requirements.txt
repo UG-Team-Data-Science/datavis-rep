@@ -12,6 +12,7 @@ vega_datasets
 wordcloud
 cufflinks
 kaleido
+gapminder==0.1
 
 # Utilities commonly used in teaching notebooks
 markdown

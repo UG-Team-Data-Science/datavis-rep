@@ -9,7 +9,7 @@ cran_packages <- c(
   "ggthemes", "ggforce", "ggridges", "ggrepel", "ggfortify",
   "ggfittext", "ggstance", "ggimage", "cowplot", "gridExtra",
   "treemapify", "hexbin", "plot3D", "misc3d", "rgl",
-  "maps", "RColorBrewer", "viridis", "scales", "ggplot2movies",
+  "maps", "gapminder","RColorBrewer", "viridis", "scales", "ggplot2movies",
 
   # Spatial visualization stack
   "sf", "sp", "rgeos", "maptools", "geofacet",
