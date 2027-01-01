@@ -28,6 +28,12 @@ libxtst6
 texlive-latex-extra
 texlive-luatex
 texlive-pictures
+texlive-fonts-extra
+fonts-linuxlibertine
+texlive-publishers
+texlive-plain-generic
+latexmk
+chktex
 poppler-utils
 ghostscript
 
