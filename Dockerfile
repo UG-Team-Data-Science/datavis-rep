@@ -4,6 +4,7 @@ FROM rocker/binder:latest
 ENV NB_USER=jovyan
 ENV NB_UID=1000
 ENV NB_GID=100
+ENV CODE_SERVER_EXT=/opt/share/code-server
 ARG JULIA_VERSION=1.10.10
 
 # Switch to root for installing system dependencies
@@ -135,7 +136,16 @@ RUN set -e; \
 # Clean up
 USER root
 RUN rm -f /tmp/requirements.txt /tmp/install.R /tmp/apt.txt
+RUN chown -R ${NB_USER}:users /opt/share/code-server
+
 USER ${NB_USER}
+
+RUN code-server --extensions-dir ${CODE_SERVER_EXT} \
+      --install-extension dnut.rewrap-revived@18.3.0 \
+      --install-extension james-yu.latex-workshop@10.21.1 \
+      --install-extension mjpvs.latex-previewer@0.9.9 \
+      --install-extension torn4dom4n.latex-support@3.10.0 \
+    && code-server --extensions-dir ${CODE_SERVER_EXT} --list-extensions --show-versions
 
 # Set working directory
 WORKDIR /home/${NB_USER}/work
